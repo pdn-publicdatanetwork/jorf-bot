@@ -93,6 +93,38 @@ const FONCTIONS_CABINET = [
   "chargé de mission", "chargée de mission",
 ];
 
+// ---------------------------------------------------------------------------
+// Gouvernement strict : une mesure nominative ne concerne le Gouvernement
+// que si son texte le dit explicitement (nommé ministre / secrétaire d'État /
+// porte-parole, membre du Gouvernement, fin ou cessation de fonctions,
+// démission du Gouvernement). Tout le reste (ordres nationaux, magistrature,
+// enseignement supérieur, préfectures, conseils d'administration… même signé
+// ou contresigné d'un ministre) est ignoré : le fallback « ministre »
+// historique journalisait tout texte citant un ministre et remplissait le
+// journal jorf_mesures_ministres de bruit (incident du 12/12/2026 : 385
+// mesures lues sur 7 jours, zéro membre du Gouvernement). Portage 1:1 du
+// filtre de la réconciliation (collaborateurs, collabs/gouvernement_reco.py,
+// PR #746) : la même règle aux deux bouts de la chaîne.
+// ---------------------------------------------------------------------------
+export const normaliserGouvernement = (s) =>
+  (s ?? "").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase()
+    .replace(/[^a-z ]/g, " ").replace(/ +/g, " ").trim();
+
+export const RE_GOUV = new RegExp(
+  "membres? du gouvernement"
+  + "|nomm\\w+ (?:ministre|premier ministre|ministre delegue|ministre charge"
+  + "|secretaire d etat|porte parole du gouvernement)"
+  + "|fin aux fonctions (?:de|du|des) (?:ministre|membre du gouvernement"
+  + "|secretaire d etat)"
+  + "|cessation de fonctions (?:de|du|des) (?:ministre|membre du gouvernement"
+  + "|secretaire d etat)"
+  + "|demission[s]? .{0,40}gouvernement",
+);
+
+/** Vrai si le texte (titre + extrait…) parle d'un membre du Gouvernement. */
+export const estMesureGouvernement = (...parts) =>
+  RE_GOUV.test(normaliserGouvernement(parts.join(" ")));
+
 const nomApostrophe = (prenom, nom) => {
   const echappe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/[\s]+/g, "\\s+");
   return new RegExp(`${echappe(nom)}\\s*[,«]?\\s*${echappe(prenom)}|${echappe(prenom)}\\s+${echappe(nom)}`, "i");
@@ -122,7 +154,14 @@ export function analyserJORF(xml, dateDefaut) {
       })();
       const rMinistre = /(ministre d[e']\s?[ÉEa-zéèêàâ\s,'-]{3,80}|ministre chargé[e]? de[^,.;]{3,80}|Premier ministre|secrétaire d[ée]?tat [àa][^,.;]{3,60})/i.exec(autour);
       const rCabinet = FONCTIONS_CABINET.map((f) => new RegExp(f, "i").exec(autour)).find(Boolean);
-      const role = rCabinet && !/ministre\s/i.test(autour.slice(0, 40)) ? "cabinet" : rMinistre ? "ministre" : rCabinet ? "cabinet" : "ministre";
+      // Gouvernement strict : les nominations nominatives qui ne disent pas
+      // explicitement « ministre / secrétaire d'État / membre du
+      // Gouvernement… » (ordres, magistrature, universités, préfectures…)
+      // ne sont plus journalisées (incident du 12/12/2026).
+      const role = rCabinet && !/ministre\s/i.test(autour.slice(0, 40)) ? "cabinet"
+        : estMesureGouvernement(titre, autour) ? "ministre"
+        : rCabinet ? "cabinet" : null;
+      if (!role) continue;
       const ministre = (() => {
         if (role !== "cabinet") return null;
         const m = /(?:auprès|chez|cabinet)\s+d[e']?\s*(?:M\.|Mme|Madame|Monsieur)\s+([A-ZÉÈ][\p{L}'’-]+)\s+([A-ZÉÈ][\p{L}'’-]+(?:\s+[A-ZÉÈ][\p{L}'’-]+)?)/u.exec(autour);
@@ -146,10 +185,13 @@ export function analyserJORF(xml, dateDefaut) {
       for (const m of texte.matchAll(/(?:M\.|Mme)\s+([A-ZÉÈ][\p{L}'’-]+)\s+([A-ZÉÈ][\p{L}'’-]+(?:\s+[A-ZÉÈ][\p{L}'’-]+){0,2})/gu)) {
         const autour = texte.slice(Math.max(0, m.index - 100), m.index + 320);
         if (!/(cabinet|ministre|secrétaire d[ée]?tat)/i.test(autour)) continue;
+        const role = /cabinet|conseiller/i.test(autour) && !/ministre\s/i.test(autour.slice(0, 40)) ? "cabinet"
+          : estMesureGouvernement(titre, autour) ? "ministre" : null;
+        if (!role) continue; // hors Gouvernement et hors cabinet : ignoré
         out.push({
           id_texte: id, date, nature, titre,
           type: /(cessation|révocation|fin de fonctions)/i.test(titre) ? "cessation" : "nomination",
-          role: /cabinet|conseiller/i.test(autour) && !/ministre\s/i.test(autour.slice(0, 40)) ? "cabinet" : "ministre",
+          role,
           civilite: m[0].startsWith("Mme") ? "Mme" : "M.",
           prenom: m[1], nom: m[2],
           fonction: FONCTIONS_CABINET.map((f) => new RegExp(f, "i").exec(autour)).find(Boolean)?.[0] ?? (/ministre/i.test(autour) ? "ministre" : ""),
@@ -277,11 +319,16 @@ export function analyserTexteSimple(xml, dateJour) {
     const rMinistre = /(ministre d[e']\s?[ÉEa-zéèêàâ\s,'-]{3,80}|ministre chargé[e]? de[^,.;]{3,80}|Premier ministre|secrétaire d[ée]?tat [àa][^,.;]{3,60})/i.exec(apres);
     // Un membre de cabinet se reconnaît à une fonction de cabinet APRÈS son
     // nom et au mot « cabinet » dans le contexte (le titre des arrêtés dit
-    // toujours « portant nomination au cabinet du/de la … ») ; sinon c'est une
-    // autre nomination nominative (Conseil d'État, administration…) : pas un
-    // membre de cabinet.
-    const role = rCabinet && /cabinet/i.test(`${titre} ${avant} ${apres}`) ? "cabinet" : "ministre";
+    // toujours « portant nomination au cabinet du/de la … ») ; sinon la mesure
+    // ne concerne le Gouvernement que si le texte le dit explicitement
+    // (portage 1:1 du filtre de la réconciliation, PR #746) : le fallback
+    // « ministre » historique journalisait toute nomination nominative d'un
+    // texte citant un ministre (ordres, magistrature, universités,
+    // préfectures…) : incident du 12/12/2026. Les autres sont ignorées.
     const autour = `${avant} ${apres}`;
+    const role = rCabinet && /cabinet/i.test(`${titre} ${avant} ${apres}`) ? "cabinet"
+      : estMesureGouvernement(titre, autour) ? "ministre" : null;
+    if (!role) continue;
     const ministre = (() => {
       if (role !== "cabinet") return null;
       const r = /(?:auprès|chez|cabinet)\s+d[e']?\s*(?:M\.|Mme|Madame|Monsieur)\s+([A-ZÉÈ][\p{L}'’-]+)\s+([A-ZÉÈ][\p{L}'’-]+(?:\s+[A-ZÉÈ][\p{L}'’-]+)?)/u.exec(autour);
@@ -471,7 +518,10 @@ export function analyserArticleFreemium(xml) {
     })();
     const rMinistre = /(ministre d[e']\s?[ÉEa-zéèêàâ\s,'-]{3,80}|ministre chargé[e]? de[^,.;]{3,80}|Premier ministre|secrétaire d[ée]?tat [àa][^,.;]{3,60})/i.exec(autour);
     const rCabinet = FONCTIONS_CABINET.map((f) => new RegExp(f, "i").exec(autour)).find(Boolean);
-    const role = rCabinet && !/ministre\s/i.test(autour.slice(0, 40)) ? "cabinet" : rMinistre ? "ministre" : rCabinet ? "cabinet" : "ministre";
+    const role = rCabinet && !/ministre\s/i.test(autour.slice(0, 40)) ? "cabinet"
+      : estMesureGouvernement(titre, autour) ? "ministre"
+      : rCabinet ? "cabinet" : null;
+    if (!role) continue; // hors Gouvernement et hors cabinet : ignoré
     const ministre = (() => {
       if (role !== "cabinet") return null;
       const m = /(?:auprès|chez|cabinet)\s+d[e']?\s*(?:M\.|Mme|Madame|Monsieur)\s+([A-ZÉÈ][\p{L}'’-]+)\s+([A-ZÉÈ][\p{L}'’-]+(?:\s+[A-ZÉÈ][\p{L}'’-]+)?)/u.exec(autour);
@@ -495,10 +545,13 @@ export function analyserArticleFreemium(xml) {
     for (const m of texte.matchAll(/(?:M\.|Mme)\s+([A-ZÉÈ][\p{L}'’-]+)\s+([A-ZÉÈ][\p{L}'’-]+(?:\s+[A-ZÉÈ][\p{L}'’-]+){0,2})/gu)) {
       const autour = texte.slice(Math.max(0, m.index - 100), m.index + 320);
       if (!/(cabinet|ministre|secrétaire d[ée]?tat)/i.test(autour)) continue;
+      const role = /cabinet|conseiller/i.test(autour) && !/ministre\s/i.test(autour.slice(0, 40)) ? "cabinet"
+        : estMesureGouvernement(titre, autour) ? "ministre" : null;
+      if (!role) continue; // hors Gouvernement et hors cabinet : ignoré
       out.push({
         id_texte: id, date, nature, titre,
         type: /(cessation|révocation|fin de fonctions)/i.test(titre) ? "cessation" : "nomination",
-        role: /cabinet|conseiller/i.test(autour) && !/ministre\s/i.test(autour.slice(0, 40)) ? "cabinet" : "ministre",
+        role,
         civilite: m[0].startsWith("Mme") ? "Mme" : "M.",
         prenom: m[1], nom: m[2],
         fonction: FONCTIONS_CABINET.map((f) => new RegExp(f, "i").exec(autour)).find(Boolean)?.[0] ?? (/ministre/i.test(autour) ? "ministre" : ""),
