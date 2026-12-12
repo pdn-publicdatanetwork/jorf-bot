@@ -7,7 +7,7 @@
   "bin": { "jorf-bot": "bin/jorf-bot.js" },
   "engines": { "node": ">=18" },
   "scripts": {
-    "test": "node --test tests/",
+    "test": "node --test \"tests/*.test.mjs\"",
     "jour": "node bin/jorf-bot.js jour",
     "rattraper": "node bin/jorf-bot.js rattraper",
     "statut": "node bin/jorf-bot.js statut"

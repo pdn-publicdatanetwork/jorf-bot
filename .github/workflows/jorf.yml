@@ -12,7 +12,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: "22" }
       - name: Tests du traducteur SQL
-        run: node --test tests/
+        run: node --test "tests/*.test.mjs"
       - name: Relève du JORF (veille + avant-veille)
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
