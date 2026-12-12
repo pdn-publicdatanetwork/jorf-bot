@@ -8,7 +8,7 @@
 // elle, reste tenue par le CSV gouvernement.
 
 import { cleNom, releverJourComplet } from "./jorf.js";
-import { ecrire, lire, lirePrive, maj } from "./supabase.js";
+import { ecrire, lire, lirePrive, maj } from "./d1.js";
 import { notifierIndexNow } from "./indexnow.js";
 
 const idMinistre = (nom, date) => `MIN-${nom.toUpperCase().replace(/[^A-Z]/g, "")}-${date.replace(/-/g, "")}`;
@@ -249,13 +249,9 @@ export async function importerJour(date) {
 export const demain = (date) => new Date(Date.parse(date) + 86_400_000).toISOString().slice(0, 10);
 
 export async function joursBalayes() {
-  // jorf_releves n'est pas en lecture publique : clé service_role obligatoire.
-  // ATTENTION : PostgREST (Supabase) plafonne TOUTE requête à 1000 lignes —
-  // un simple limit=10000 ne suffit pas (vérifié : 4440 lignes en base, 1000
-  // renvoyées). Sans pagination, seuls les 1000 premiers jours (les plus
-  // anciens) sont « vus » et la veille échoue chaque matin (« Veille
-  // incomplète ») alors que le balayage a réussi. D'où la pagination par
-  // tranche de 1000 avec ordre explicite (prérequis d'un offset stable).
+  // Plus de RLS côté D1 : lire et lirePrive passent par la même requête. La
+  // pagination par tranche de 1000 est conservée : l'ordre explicite garde
+  // un offset stable et chaque requête reste bornée, même si la table grandit.
   const vus = new Set();
   for (let offset = 0; ; offset += 1000) {
     const rows = await lirePrive("jorf_releves", new URLSearchParams({
@@ -292,7 +288,7 @@ export async function balayer(debut, fin, verbeux = true, forcer = false) {
     d = demain(d);
     restants++;
     if (echecsConsecutifs >= 8 && enErreur === restants) {
-      throw new Error(`Balayage interrompu : les ${restants} premiers jours échouent tous (${jour.erreurs[0] ?? "cause inconnue"}). Vérifier l'accès à la DILA et les tables Supabase (node bin/jorf-bot.js diagnostique).`);
+      throw new Error(`Balayage interrompu : les ${restants} premiers jours échouent tous (${jour.erreurs[0] ?? "cause inconnue"}). Vérifier l'accès à la DILA et la base D1 (node bin/jorf-bot.js diagnostique).`);
     }
   }
   return { jours, restants, enErreur };

@@ -69,9 +69,8 @@ jobs:
           } 2>&1 | tee -a corpus.log
       - name: "Corpus ${{ inputs.debut }} -> ${{ inputs.fin }}"
         env:
-          DATA_SUPABASE_URL: ${{ secrets.DATA_SUPABASE_URL }}
-          DATA_SUPABASE_KEY: ${{ secrets.DATA_SUPABASE_KEY }}
-          DATA_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.DATA_SUPABASE_SERVICE_ROLE_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_D1_TOKEN: ${{ secrets.CLOUDFLARE_D1_TOKEN }}
           DEBUT: ${{ inputs.debut }}
           FIN: ${{ inputs.fin }}
         run: |

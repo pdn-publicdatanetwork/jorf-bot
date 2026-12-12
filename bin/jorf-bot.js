@@ -13,8 +13,7 @@
 import { balayer, importerJour, joursBalayes, statut } from "../src/import.js";
 import { importerCorpus } from "../src/corpus.js";
 import { fenetreJorfsimple, releverJour } from "../src/jorf.js";
-import { ecrire, lire, lirePrive, supprimer } from "../src/supabase.js";
-import { verifierEnv } from "../src/supabase.js";
+import { ecrire, lire, lirePrive, supprimer, verifierEnv } from "../src/d1.js";
 import { notifierIndexNow } from "../src/indexnow.js";
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -65,21 +64,21 @@ async function main() {
       } catch (e) {
         console.log(`DILA zip ${hier} : ÉCHEC — ${e.message}`);
       }
-      // 3) Supabase : lecture publique (clé publishable).
+      // 3) D1 : lecture des parlementaires.
       try {
         const rows = await lire("parlementaires", new URLSearchParams({ select: "personne_id", limit: "1" }));
-        console.log(`Supabase lecture publique : OK (${rows.length} ligne(s) lue(s))`);
+        console.log(`D1 lecture : OK (${rows.length} ligne(s) lue(s))`);
       } catch (e) {
-        console.log(`Supabase lecture publique : ÉCHEC — ${e.message}`);
+        console.log(`D1 lecture : ÉCHEC — ${e.message}`);
       }
-      // 4) Supabase : jorf_releves en lecture service.
+      // 4) D1 : jorf_releves en lecture.
       try {
         const rows = await lirePrive("jorf_releves", new URLSearchParams({ select: "date_jorf", order: "date_jorf", limit: "5" }));
         console.log(`jorf_releves lecture : OK (${rows.length} ligne(s))`);
       } catch (e) {
         console.log(`jorf_releves lecture : ÉCHEC — ${e.message}`);
       }
-      // 5) Supabase : jorf_releves en écriture (sonde, puis suppression).
+      // 5) D1 : jorf_releves en écriture (sonde, puis suppression).
       try {
         await ecrire("jorf_releves", [{
           date_jorf: "1970-01-01", nb_mesures: 0, nb_ministres: 0, nb_cabinets: 0,

@@ -2,7 +2,7 @@ name: jorf-history
 # Balayage JORF d'une plage de dates au choix (rattrapage d'historique) :
 # déclenchement manuel depuis l'onglet Actions (date de début obligatoire,
 # date de fin facultative — hier par défaut). Chaque push sur main fait aussi
-# tourner le diagnostique (accès DILA + tables Supabase) et publie le journal
+# tourner le diagnostique (accès DILA + base D1) et publie le journal
 # complet sur la branche « logs », lisible sans accès Actions.
 on:
   push:
@@ -34,11 +34,10 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: "22" }
-      - name: Diagnostique (DILA + Supabase)
+      - name: Diagnostique (DILA + D1)
         env:
-          DATA_SUPABASE_URL: ${{ secrets.DATA_SUPABASE_URL }}
-          DATA_SUPABASE_KEY: ${{ secrets.DATA_SUPABASE_KEY }}
-          DATA_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.DATA_SUPABASE_SERVICE_ROLE_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_D1_TOKEN: ${{ secrets.CLOUDFLARE_D1_TOKEN }}
         run: |
           {
             echo "== jorf-history $(date -u +%FT%TZ) (run ${{ github.run_id }}) =="
@@ -49,9 +48,8 @@ jobs:
       - name: "Balayage ${{ inputs.date_debut }} -> ${{ inputs.date_fin || 'hier' }}"
         if: github.event_name == 'workflow_dispatch' && inputs.date_debut != ''
         env:
-          DATA_SUPABASE_URL: ${{ secrets.DATA_SUPABASE_URL }}
-          DATA_SUPABASE_KEY: ${{ secrets.DATA_SUPABASE_KEY }}
-          DATA_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.DATA_SUPABASE_SERVICE_ROLE_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_D1_TOKEN: ${{ secrets.CLOUDFLARE_D1_TOKEN }}
           DATE_DEBUT: ${{ inputs.date_debut }}
           DATE_FIN: ${{ inputs.date_fin }}
           FORCER: ${{ inputs.forcer }}
@@ -63,9 +61,8 @@ jobs:
       - name: Statut après balayage
         if: always()
         env:
-          DATA_SUPABASE_URL: ${{ secrets.DATA_SUPABASE_URL }}
-          DATA_SUPABASE_KEY: ${{ secrets.DATA_SUPABASE_KEY }}
-          DATA_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.DATA_SUPABASE_SERVICE_ROLE_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_D1_TOKEN: ${{ secrets.CLOUDFLARE_D1_TOKEN }}
         run: node bin/jorf-bot.js statut 2>&1 | tee statut.log
       - name: Publier le journal sur la branche logs
         if: always()

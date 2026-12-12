@@ -1,12 +1,13 @@
 {
   "name": "@dataparl/jorf-bot",
   "version": "1.0.0",
-  "description": "Bot DataParl' : balayage du Journal officiel (JORF) — nominations et cessations de fonctions des ministres et des cabinets ministériels, alimentation de la base Supabase DATA.",
+  "description": "Bot DataParl' : balayage du Journal officiel (JORF) — nominations et cessations de fonctions des ministres et des cabinets ministériels, alimentation de la base D1 dataparl-data (Cloudflare).",
   "type": "module",
   "private": true,
   "bin": { "jorf-bot": "bin/jorf-bot.js" },
   "engines": { "node": ">=18" },
   "scripts": {
+    "test": "node --test tests/",
     "jour": "node bin/jorf-bot.js jour",
     "rattraper": "node bin/jorf-bot.js rattraper",
     "statut": "node bin/jorf-bot.js statut"
