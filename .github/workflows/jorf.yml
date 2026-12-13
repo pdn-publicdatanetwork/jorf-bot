@@ -3,6 +3,10 @@ on:
   schedule:
     - cron: "30 6 * * *"   # 06h30 UTC, avant le cron webapp de 07h15
   workflow_dispatch: {}    # déclenchement manuel possible
+  push:
+    branches: [main]
+    paths:
+      - "force-veille.txt" # rattrapage manuel : pousser ce fichier relance la veille (cron GitHub manqué du 13/12/2026)
 
 jobs:
   jorf:

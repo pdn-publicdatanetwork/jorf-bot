@@ -1,0 +1,7 @@
+Rattrapage du cron GitHub manqué du 13/12/2026 (aucun run scheduled ce jour).
+
+La veille traite J et J-1, le balayage complet les 10 derniers jours :
+la relève du 12/12 et celle du 13/12 seront écrites dans D1 dataparl-data.
+
+Ce fichier ne déclenche la veille QUE s'il est modifié sur main (paths
+filter) : poubelle d'urgence en cas de nouveau cron manqué, sans dispatch.
