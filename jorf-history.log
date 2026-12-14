@@ -1,0 +1,14 @@
+== jorf-history 2026-12-14T09:53:58Z (run 49259075213) ==
+== Diagnostique jorf-bot ==
+Date : 2026-12-14T09:53:59.027Z
+DILA index JORFSIMPLE : OK — 36 zips, de 20261108 à 20261213
+  (remarque : au-delà de cette fenêtre, les jours « balayés » reviennent vides)
+DILA zip 2026-12-13 : OK — 0 mesure(s) nominative(s) extraite(s)
+D1 lecture : OK (1 ligne(s) lue(s))
+jorf_releves lecture : OK (5 ligne(s))
+jorf_releves écriture + suppression : OK
+== Statut avant balayage ==
+Jours balayés : 4475 (de 2012-01-01 à 2026-12-13)
+Prochaine étape : 2017-01-02 (605 jours restants)
+Jours balayés : 4475 (de 2012-01-01 à 2026-12-13)
+Prochaine étape : 2017-01-02 (605 jours restants)
