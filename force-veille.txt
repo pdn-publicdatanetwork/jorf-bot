@@ -1,1 +1,1 @@
-force-veille 14/12/2026 cron manques (06h30 et 07h40)
+force-veille 14/12/2026 2e passage (10h00 UTC) : le zip DILA du 14/12 etait sans doute absent a 07h53, la veille ne couvre pas encore la releve du lundi ; passage idempotent, les jours deja releves sont sautes
