@@ -1,1 +1,1 @@
-Force veille 14/12/2026 2026-12-13T23:40:20.158Z : cron 06h30 sans relève du 13/12, rattrapage manuel.
+force-veille 14/12/2026 cron manques (06h30 et 07h40)
