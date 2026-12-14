@@ -1,7 +1,8 @@
 name: jorf-quotidien
 on:
   schedule:
-    - cron: "30 6 * * *"   # 06h30 UTC, avant le cron webapp de 07h15
+    - cron: "30 6 * * *"   # 06h30 UTC, avant le cron webapp de 07h30
+    - cron: "40 7 * * *"   # cron de secours : GitHub omet regulierement les schedules de 06h30 (manques des 13 et 14/12/2026) ; le bot est idempotent (veille + avant-veille + balayage), un second passage le meme matin est sans effet de bord
   workflow_dispatch: {}    # déclenchement manuel possible
   push:
     branches: [main]
