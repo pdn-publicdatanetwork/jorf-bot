@@ -22,9 +22,9 @@ jobs:
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_D1_TOKEN: ${{ secrets.CLOUDFLARE_D1_TOKEN }}
-        run: node bin/jorf-bot.js veille
+        run: node bin/veille-publiee.js veille
       - name: Rattrapage éventuel (10 jours max, pour ne pas dépasser le runner)
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_D1_TOKEN: ${{ secrets.CLOUDFLARE_D1_TOKEN }}
-        run: node bin/jorf-bot.js balayer $(date -u -d '10 days ago' +%F)
+        run: node bin/veille-publiee.js balayer $(date -u -d '10 days ago' +%F)
